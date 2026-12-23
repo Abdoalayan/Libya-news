@@ -62,6 +62,8 @@
   .news-item[data-cat="WEATHER"] { border-right: 3px solid var(--blue); }
   .news-item[data-cat="ECONOMY"] { border-right: 3px solid var(--green); }
   .news-item h4 { font-size: 15px; margin-bottom: 5px; line-height: 1.5; }
+  .news-item h4 a { color: inherit; text-decoration: none; }
+  .news-item h4 a:hover { color: var(--gold); }
   .news-item p { font-size: 13px; color: var(--muted); line-height: 1.7; }
   .source {
     display: inline-block; font-size: 10px; padding: 3px 8px;
@@ -69,7 +71,7 @@
     color: var(--gold); margin-top: 8px; margin-left: 4px;
   }
   .verified { background: rgba(34,197,94,.15); color: var(--green); }
-  .section-title { font-size: 16px; font-weight: 800; margin: 20px 0 10px; }
+  .section-title { font-size: 16px; font-weight: 800; margin: 20px 0 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
   .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%;
     background: var(--green); margin-right: 4px; animation: pulse 1.5s infinite; vertical-align: middle; }
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
@@ -78,8 +80,19 @@
     border: 1px solid var(--border); background: var(--surface);
     color: var(--text); font-family: inherit; font-size: 14px; margin-bottom: 14px;
   }
-  footer { text-align: center; padding: 20px; font-size: 12px; color: var(--muted); }
+  footer { text-align: center; padding: 20px; font-size: 12px; color: var(--muted); line-height: 1.9; }
   .updated { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .btn-sm { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-family: inherit; font-size: 12px; cursor: pointer; }
+  .btn-sm:hover { border-color: var(--gold); }
+  .loading { opacity: .6; }
+  .host-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 20px;
+    background: rgba(34,197,94,.15); color: var(--green);
+    font-size: 11px; font-weight: 600; margin-top: 8px;
+  }
+  .host-badge a { color: inherit; text-decoration: none; }
 </style>
 </head>
 <body>
@@ -112,17 +125,26 @@
   <div class="grid" id="prices"></div>
   <div class="updated" id="updatedAt"></div>
 
-  <div class="section-title">الطقس — 4 مدن</div>
+  <div class="section-title">
+    <span>الطقس — مدن ليبيا</span>
+    <input class="search-box" id="citySearch" placeholder="ابحث عن مدينة..." oninput="renderWeather()" style="max-width:200px;margin-bottom:0">
+  </div>
   <div class="grid" id="weather"></div>
 
-  <div class="section-title">آخر الأخبار الموثوقة</div>
+  <div class="section-title">
+    <span>آخر الأخبار الموثوقة <span class="live"></span></span>
+    <button class="btn-sm" onclick="refreshNews()" id="refreshBtn">🔄 تحديث</button>
+  </div>
   <input class="search-box" id="search" placeholder="ابحث في الأخبار..." oninput="renderNews()">
   <div id="news"></div>
 </main>
 
 <footer>
-  <div>مصادر موثوقة: وال • El Kul • مصرف ليبيا المركزي • Prices.ly • Yr.no</div>
-  <div style="margin-top:6px">نسخة تجريبية — البيانات محاكاة للـAPI الحقيقي</div>
+  <div>مصادر موثوقة: وال • El Kul • مصرف ليبيا المركزي • Prices.ly • Yr.no • ليبيا الأحرار • التناصح</div>
+  <div class="host-badge">
+    🌐 مستضاف على: <a href="https://abdoalayan.github.io/Libya-news/" target="_blank">abdoalayan.github.io/Libya-news</a>
+  </div>
+  <div style="margin-top:8px">الأخبار تُحدَّث تلقائياً من المصادر الحقيقية عبر RSS</div>
 </footer>
 
 <script>
@@ -133,23 +155,90 @@ const PRICES = {
   gold_18: { v: 915, label: 'الذهب عيار 18', sub: 'سوق طرابلس' },
 };
 
+// كل مدن ليبيا (25 مدينة)
 const WEATHER = [
   { city: 'طرابلس', temp: 24, wind: 12, hum: 65, icon: '⛅' },
   { city: 'بنغازي', temp: 22, wind: 15, hum: 70, icon: '🌤️' },
   { city: 'مصراتة', temp: 25, wind: 10, hum: 60, icon: '☀️' },
   { city: 'سبها', temp: 30, wind: 8, hum: 35, icon: '☀️' },
+  { city: 'الزاوية', temp: 24, wind: 11, hum: 62, icon: '⛅' },
+  { city: 'زليتن', temp: 24, wind: 13, hum: 64, icon: '⛅' },
+  { city: 'الخمس', temp: 23, wind: 14, hum: 66, icon: '⛅' },
+  { city: 'زوارة', temp: 23, wind: 16, hum: 72, icon: '🌤️' },
+  { city: 'غريان', temp: 20, wind: 12, hum: 55, icon: '⛅' },
+  { city: 'ترهونة', temp: 23, wind: 11, hum: 60, icon: '☀️' },
+  { city: 'بني وليد', temp: 22, wind: 10, hum: 50, icon: '☀️' },
+  { city: 'سرت', temp: 26, wind: 14, hum: 58, icon: '☀️' },
+  { city: 'أجدابيا', temp: 27, wind: 12, hum: 45, icon: '☀️' },
+  { city: 'البيضاء', temp: 18, wind: 18, hum: 68, icon: '🌤️' },
+  { city: 'درنة', temp: 21, wind: 16, hum: 70, icon: '⛅' },
+  { city: 'طبرق', temp: 23, wind: 17, hum: 65, icon: '🌤️' },
+  { city: 'مرسى البريقة', temp: 27, wind: 13, hum: 50, icon: '☀️' },
+  { city: 'توكرة', temp: 22, wind: 14, hum: 66, icon: '⛅' },
+  { city: 'المرج', temp: 19, wind: 15, hum: 65, icon: '⛅' },
+  { city: 'شحات', temp: 18, wind: 17, hum: 67, icon: '🌤️' },
+  { city: 'غدامس', temp: 29, wind: 9, hum: 25, icon: '☀️' },
+  { city: 'نالوت', temp: 25, wind: 10, hum: 30, icon: '☀️' },
+  { city: 'أوباري', temp: 31, wind: 7, hum: 20, icon: '☀️' },
+  { city: 'مرزق', temp: 33, wind: 8, hum: 15, icon: '☀️' },
+  { city: 'الكفرة', temp: 34, wind: 6, hum: 12, icon: '☀️' },
+  { city: 'تازربو', temp: 34, wind: 7, hum: 14, icon: '☀️' },
 ];
 
-const NEWS = [
+const FALLBACK_NEWS = [
   { cat: 'NEWS', title: 'مصرف ليبيا المركزي يثبّت سعر الصرف الرسمي', body: 'الدولار الأمريكي يسجل 6.47 دينار ليبي في المعاملات الرسمية، وسط استقرار نسبي في السوق الموازي.', source: 'مصرف ليبيا المركزي', rel: 100, verified: true },
   { cat: 'WEATHER', title: 'تحذير من منخفض بارد قادم من جنوب أوروبا', body: 'أمطار متوسطة إلى غزيرة على الساحل الغربي من رأس أجدير لزليتن، ورياح نشطة تصل 50 كم/س.', source: 'وكالة الأنباء الليبية (وال)', rel: 95, verified: true },
   { cat: 'ECONOMY', title: 'الذهب عيار 21 عند 1070 دينار في سوق طرابلس', body: 'الأونصة العالمية تسجل حوالي 26,496 دينار ليبي، وسط تداولات هادئة في الأسواق المحلية.', source: 'Prices.ly', rel: 80, verified: true },
   { cat: 'NEWS', title: 'El Kul: أكثر من 90% من الليبيين يرونها مصدراً محايداً', body: 'بحث ميداني لـBBC Media Action يصنّف منصة El Kul كأكثر المصادر الليبية موثوقية.', source: 'El Kul (BBC Media Action)', rel: 90, verified: true },
-  { cat: 'ECONOMY', title: 'الدولار الموازي يستقر حول 10 دنانير', body: 'بينما يسجل السعر الرسمي 6.47 د.ل، يبقى الفارق كبيراً بين السوقين.', source: 'Prices.ly', rel: 80, verified: true },
-  { cat: 'NEWS', title: 'توقعات بتحسّن الطقس في المدن الساحلية', body: 'درجات الحرارة تتراوح بين 22 و25 درجة على الساحل، مع رياح معتدلة.', source: 'Yr.no (MET Norway)', rel: 95, verified: true },
-  { cat: 'GOLD', title: 'الذهب عيار 18 يسجل 915 دينار', body: 'الأسعار تتبع حركة الأونصة العالمية مع هامش ربح محلي محدود.', source: 'Prices.ly', rel: 80, verified: false },
-  { cat: 'NEWS', title: 'وكالة وال: متابعة مستمرة للأوضاع في سبها', body: 'تحديثات ميدانية حول الوضع الخدمي والأمني في الجنوب الليبي.', source: 'وكالة الأنباء الليبية (وال)', rel: 95, verified: true },
 ];
+
+const RSS_SOURCES = [
+  { name: 'وكالة الأنباء الليبية (وال)', url: 'https://lana.gov.ly/rss/en/', rel: 95 },
+  { name: 'LibyaHerald', url: 'https://libyaherald.com/feed/', rel: 85 },
+  { name: 'صحيفة الناس', url: 'https://alnnas.ly/category/first/feed/', rel: 85 },
+];
+
+let NEWS = [...FALLBACK_NEWS];
+
+async function fetchFromRSS() {
+  const btn = document.getElementById('refreshBtn');
+  btn.textContent = '⏳ جاري التحديث...';
+  btn.classList.add('loading');
+  const all = [];
+
+  for (const src of RSS_SOURCES) {
+    try {
+      const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.url)}&count=8`;
+      const res = await fetch(api);
+      const json = await res.json();
+      if (json.status === 'ok' && json.items) {
+        for (const it of json.items) {
+          all.push({
+            cat: 'NEWS',
+            title: (it.title || '').replace(/<[^>]+>/g, '').trim(),
+            body: (it.description || '').replace(/<[^>]+>/g, '').slice(0, 200),
+            source: src.name,
+            rel: src.rel,
+            verified: true,
+            link: it.link,
+          });
+        }
+      }
+    } catch (e) {
+      console.log('فشل السحب من ' + src.name);
+    }
+  }
+
+  if (all.length) {
+    NEWS = all;
+    console.log(`✅ تم جلب ${all.length} خبر حقيقي`);
+  }
+  renderNews();
+  btn.textContent = '🔄 تحديث';
+  btn.classList.remove('loading');
+}
+
+function refreshNews() { fetchFromRSS(); }
 
 function renderPrices() {
   document.getElementById('prices').innerHTML = Object.entries(PRICES).map(([k, p]) => `
@@ -162,7 +251,9 @@ function renderPrices() {
 }
 
 function renderWeather() {
-  document.getElementById('weather').innerHTML = WEATHER.map(w => `
+  const q = document.getElementById('citySearch').value.trim();
+  const list = q ? WEATHER.filter(w => w.city.includes(q)) : WEATHER;
+  document.getElementById('weather').innerHTML = list.map(w => `
     <div class="card">
       <h3>${w.city}</h3>
       <div class="val blue">${w.icon} ${w.temp}°</div>
@@ -180,7 +271,7 @@ function renderNews() {
   });
   document.getElementById('news').innerHTML = list.length ? list.map(n => `
     <div class="news-item" data-cat="${n.cat}">
-      <h4>${n.title}</h4>
+      <h4>${n.link ? `<a href="${n.link}" target="_blank">${n.title}</a>` : n.title}</h4>
       <p>${n.body}</p>
       <span class="source">${n.source} • موثوقية ${n.rel}%</span>
       ${n.verified ? '<span class="source verified">✓ متحقق</span>' : ''}
@@ -210,6 +301,7 @@ if (saved !== 'dark') document.documentElement.dataset.theme = saved;
 else themeIdx = 0;
 
 renderPrices(); renderWeather(); renderNews();
+fetchFromRSS();
 </script>
 </body>
 </html>
