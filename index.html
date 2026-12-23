@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ليبيا نيوز</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f172a; --surface: #1e293b; --text: #e2e8f0;
+    --muted: #94a3b8; --gold: #d4af37; --green: #22c55e;
+    --red: #ef4444; --blue: #3b82f6; --border: #334155;
+  }
+  [data-theme="light"] {
+    --bg: #f8fafc; --surface: #ffffff; --text: #0f172a;
+    --muted: #64748b; --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', sans-serif; background: var(--bg);
+    color: var(--text); direction: rtl; min-height: 100vh;
+    transition: background .3s, color .3s;
+  }
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 20px; display: flex; justify-content: space-between;
+    align-items: center; position: sticky; top: 0; z-index: 10;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .logo { font-weight: 800; font-size: 20px; }
+  .logo span { color: var(--gold); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    padding: 7px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text); font-family: inherit; font-size: 13px;
+  }
+  .tab.active { background: var(--gold); color: #0f172a; border-color: var(--gold); font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px;
+  }
+  .card h3 { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .card .val { font-size: 22px; font-weight: 800; }
+  .card .sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .gold { color: var(--gold); } .green { color: var(--green); }
+  .red { color: var(--red); } .blue { color: var(--blue); }
+  .news-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 10px;
+  }
+  .news-item h4 { font-size: 15px; margin-bottom: 5px; line-height: 1.5; }
+  .news-item p { font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .source {
+    display: inline-block; font-size: 10px; padding: 3px 8px;
+    border-radius: 6px; background: rgba(212,175,55,.15);
+    color: var(--gold); margin-top: 8px; margin-left: 4px;
+  }
+  .verified { background: rgba(34,197,94,.15); color: var(--green); }
+  .section-title { font-size: 16px; font-weight: 800; margin: 20px 0 10px; }
+  .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); margin-right: 4px; animation: pulse 1.5s infinite; vertical-align: middle; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .search-box {
+    width: 100%; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font-family: inherit; font-size: 14px; margin-bottom: 14px;
+  }
+  footer { text-align: center; padding: 20px; font-size: 12px; color: var(--muted); }
+  .updated { font-size: 11px; color: var(--muted); margin-top: 4px; }
+</style>
+</head> <body>
+<header>
+  <div class="logo">ليبيا <span>نيوز</span> <span class="live"></span></div>
+  <div class="tabs">
+    <button class="tab active" onclick="setCat('all', this)">الكل</button>
+    <button class="tab" onclick="setCat('NEWS', this)">أخبار</button>
+    <button class="tab" onclick="setCat('ECONOMY', this)">اقتصاد</button>
+    <button class="tab" onclick="setCat('WEATHER', this)">طقس</button>
+    <button class="tab" onclick="toggleTheme()">🌓</button>
+  </div>
+</header>
+
+<main>
+  <div class="section-title">الأسعار اللحظية</div>
+  <div class="grid" id="prices"></div>
+  <div class="updated" id="updatedAt"></div>
+
+  <div class="section-title">الطقس — 4 مدن</div>
+  <div class="grid" id="weather"></div>
+
+  <div class="section-title">آخر الأخبار</div>
+  <input class="search-box" id="search" placeholder="ابحث في الأخبار..." oninput="renderNews()">
+  <div id="news"></div>
+</main>
+
+<footer>
+  <div>مصادر موثوقة: وال • El Kul • مصرف ليبيا المركزي • Prices.ly • Yr.no</div>
+  <div style="margin-top:6px">نسخة تجريبية — البيانات محاكاة للـAPI الحقيقي</div>
+</footer><script>
+const PRICES = {
+  usd_official: { v: 6.47, label: 'الدولار — رسمي', sub: 'مصرف ليبيا المركزي' },
+  usd_parallel: { v: 10.00, label: 'الدولار — موازي', sub: 'Prices.ly' },
+  gold_21: { v: 1070, label: 'الذهب عيار 21', sub: 'سوق طرابلس' },
+  gold_18: { v: 915, label: 'الذهب عيار 18', sub: 'سوق طرابلس' },
+};
+
+const WEATHER = [
+  { city: 'طرابلس', temp: 24, wind: 12, hum: 65, icon: '⛅' },
+  { city: 'بنغازي', temp: 22, wind: 15, hum: 70, icon: '🌤️' },
+  { city: 'مصراتة', temp: 25, wind: 10, hum: 60, icon: '☀️' },
+  { city: 'سبها', temp: 30, wind: 8, hum: 35, icon: '☀️' },
+];
+
+const NEWS = [
+  { cat: 'NEWS', title: 'تحذير من منخفض بارد قادم من جنوب أوروبا', body: 'أمطار متوسطة إلى غزيرة على الساحل الغربي من رأس أجدير لزليتن، ورياح نشطة.', source: 'وكالة الأنباء الليبية (وال)', rel: 95, verified: true },
+  { cat: 'ECONOMY', title: 'الدولار الموازي يستقر حول 10 دنانير', body: 'بينما يسجل السعر الرسمي في المصرف المركزي 6.47 د.ل.', source: 'Prices.ly', rel: 80, verified: true },
+  { cat: 'NEWS', title: 'El Kul: أكثر من 90% يرونها مصدراً محايداً', body: 'بحث ميداني لـBBC Media Action يصنّف المنصة كأكثر المصادر الليبية موثوقية.', source: 'El Kul (BBC Media Action)', rel: 90, verified: true },
+  { cat: 'ECONOMY', title: 'الذهب عيار 21 عند 1070 دينار', body: 'الأونصة العالمية تسجل حوالي 26,496 د.ل حسب بيانات السوق.', source: 'Prices.ly', rel: 80, verified: false },
+];
+
+function renderPrices() {
+  document.getElementById('prices').innerHTML = Object.entries(PRICES).map(([k, p]) => `
+    <div class="card">
+      <h3>${p.label}</h3>
+      <div class="val ${k.includes('gold') ? 'gold' : 'green'}">${p.v} <small style="font-size:11px;color:var(--muted)">د.ل</small></div>
+      <div class="sub">${p.sub}</div>
+    </div>`).join('');
+  document.getElementById('updatedAt').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-LY');
+}
+
+function renderWeather() {
+  document.getElementById('weather').innerHTML = WEATHER.map(w => `
+    <div class="card">
+      <h3>${w.city}</h3>
+      <div class="val blue">${w.icon} ${w.temp}°</div>
+      <div class="sub">رياح ${w.wind} كم/س • رطوبة ${w.hum}%</div>
+    </div>`).join('');
+}
+
+let currentCat = 'all';
+function renderNews() {
+  const q = document.getElementById('search').value.trim();
+  const list = NEWS.filter(n => {
+    const catOk = currentCat === 'all' || n.cat === currentCat;
+    const qOk = !q || n.title.includes(q) || n.body.includes(q);
+    return catOk && qOk;
+  });
+  document.getElementById('news').innerHTML = list.length ? list.map(n => `
+    <div class="news-item">
+      <h4>${n.title}</h4>
+      <p>${n.body}</p>
+      <span class="source">${n.source} • موثوقية ${n.rel}%</span>
+      ${n.verified ? '<span class="source verified">✓ متحقق</span>' : ''}
+    </div>`).join('') : '<div class="news-item"><p>لا توجد نتائج.</p></div>';
+}
+
+function setCat(cat, el) {
+  currentCat = cat;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderNews();
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === 'light' ? 'dark' : 'light';
+}
+
+renderPrices(); renderWeather(); renderNews();
+</script>
+</body>
+</html>
