@@ -3,17 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ليبيا نيوز</title>
+<title>ليبيا نيوز — أخبار موثوقة</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f172a; --surface: #1e293b; --text: #e2e8f0;
-    --muted: #94a3b8; --gold: #d4af37; --green: #22c55e;
-    --red: #ef4444; --blue: #3b82f6; --border: #334155;
+    --bg: #0b1220; --surface: #131c2e; --text: #e2e8f0;
+    --muted: #8b9bb4; --gold: #d4af37; --green: #22c55e;
+    --red: #ef4444; --blue: #3b82f6; --border: #24314a;
   }
   [data-theme="light"] {
-    --bg: #f8fafc; --surface: #ffffff; --text: #0f172a;
+    --bg: #f4f6fb; --surface: #ffffff; --text: #0f172a;
     --muted: #64748b; --border: #e2e8f0;
+  }
+  [data-theme="royal"] {
+    --bg: #0a1a3a; --surface: #122a52; --text: #f0f4ff;
+    --muted: #9bb0d4; --gold: #ffd166; --green: #4ade80;
+    --red: #f87171; --blue: #60a5fa; --border: #1e3a6e;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -27,15 +32,17 @@
     align-items: center; position: sticky; top: 0; z-index: 10;
     flex-wrap: wrap; gap: 10px;
   }
-  .logo { font-weight: 800; font-size: 20px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; }
   .logo span { color: var(--gold); }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tab {
     padding: 7px 14px; border-radius: 8px; cursor: pointer;
     border: 1px solid var(--border); background: transparent;
     color: var(--text); font-family: inherit; font-size: 13px;
+    transition: .2s;
   }
-  .tab.active { background: var(--gold); color: #0f172a; border-color: var(--gold); font-weight: 600; }
+  .tab:hover { border-color: var(--gold); }
+  .tab.active { background: var(--gold); color: #0b1220; border-color: var(--gold); font-weight: 600; }
   main { max-width: 1100px; margin: 0 auto; padding: 20px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .card {
@@ -51,6 +58,9 @@
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 12px; padding: 14px; margin-bottom: 10px;
   }
+  .news-item[data-cat="GOLD"] { border-right: 3px solid var(--gold); }
+  .news-item[data-cat="WEATHER"] { border-right: 3px solid var(--blue); }
+  .news-item[data-cat="ECONOMY"] { border-right: 3px solid var(--green); }
   .news-item h4 { font-size: 15px; margin-bottom: 5px; line-height: 1.5; }
   .news-item p { font-size: 13px; color: var(--muted); line-height: 1.7; }
   .source {
@@ -71,15 +81,29 @@
   footer { text-align: center; padding: 20px; font-size: 12px; color: var(--muted); }
   .updated { font-size: 11px; color: var(--muted); margin-top: 4px; }
 </style>
-</head> <body>
+</head>
+<body>
 <header>
-  <div class="logo">ليبيا <span>نيوز</span> <span class="live"></span></div>
+  <div class="logo">
+    <svg width="32" height="32" viewBox="0 0 64 64">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#d4af37"/>
+          <stop offset="100%" stop-color="#22c55e"/>
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="30" fill="none" stroke="url(#g)" stroke-width="3"/>
+      <path d="M32 14 L36.5 26 L49 26 L39 33.5 L43 46 L32 38.5 L21 46 L25 33.5 L15 26 L27.5 26 Z" fill="url(#g)"/>
+    </svg>
+    ليبيا <span>نيوز</span> <span class="live"></span>
+  </div>
   <div class="tabs">
     <button class="tab active" onclick="setCat('all', this)">الكل</button>
     <button class="tab" onclick="setCat('NEWS', this)">أخبار</button>
     <button class="tab" onclick="setCat('ECONOMY', this)">اقتصاد</button>
     <button class="tab" onclick="setCat('WEATHER', this)">طقس</button>
-    <button class="tab" onclick="toggleTheme()">🌓</button>
+    <button class="tab" onclick="setCat('GOLD', this)">ذهب</button>
+    <button class="tab" onclick="cycleTheme()">🎨 التيم</button>
   </div>
 </header>
 
@@ -91,7 +115,7 @@
   <div class="section-title">الطقس — 4 مدن</div>
   <div class="grid" id="weather"></div>
 
-  <div class="section-title">آخر الأخبار</div>
+  <div class="section-title">آخر الأخبار الموثوقة</div>
   <input class="search-box" id="search" placeholder="ابحث في الأخبار..." oninput="renderNews()">
   <div id="news"></div>
 </main>
@@ -99,7 +123,9 @@
 <footer>
   <div>مصادر موثوقة: وال • El Kul • مصرف ليبيا المركزي • Prices.ly • Yr.no</div>
   <div style="margin-top:6px">نسخة تجريبية — البيانات محاكاة للـAPI الحقيقي</div>
-</footer><script>
+</footer>
+
+<script>
 const PRICES = {
   usd_official: { v: 6.47, label: 'الدولار — رسمي', sub: 'مصرف ليبيا المركزي' },
   usd_parallel: { v: 10.00, label: 'الدولار — موازي', sub: 'Prices.ly' },
@@ -115,10 +141,14 @@ const WEATHER = [
 ];
 
 const NEWS = [
-  { cat: 'NEWS', title: 'تحذير من منخفض بارد قادم من جنوب أوروبا', body: 'أمطار متوسطة إلى غزيرة على الساحل الغربي من رأس أجدير لزليتن، ورياح نشطة.', source: 'وكالة الأنباء الليبية (وال)', rel: 95, verified: true },
-  { cat: 'ECONOMY', title: 'الدولار الموازي يستقر حول 10 دنانير', body: 'بينما يسجل السعر الرسمي في المصرف المركزي 6.47 د.ل.', source: 'Prices.ly', rel: 80, verified: true },
-  { cat: 'NEWS', title: 'El Kul: أكثر من 90% يرونها مصدراً محايداً', body: 'بحث ميداني لـBBC Media Action يصنّف المنصة كأكثر المصادر الليبية موثوقية.', source: 'El Kul (BBC Media Action)', rel: 90, verified: true },
-  { cat: 'ECONOMY', title: 'الذهب عيار 21 عند 1070 دينار', body: 'الأونصة العالمية تسجل حوالي 26,496 د.ل حسب بيانات السوق.', source: 'Prices.ly', rel: 80, verified: false },
+  { cat: 'NEWS', title: 'مصرف ليبيا المركزي يثبّت سعر الصرف الرسمي', body: 'الدولار الأمريكي يسجل 6.47 دينار ليبي في المعاملات الرسمية، وسط استقرار نسبي في السوق الموازي.', source: 'مصرف ليبيا المركزي', rel: 100, verified: true },
+  { cat: 'WEATHER', title: 'تحذير من منخفض بارد قادم من جنوب أوروبا', body: 'أمطار متوسطة إلى غزيرة على الساحل الغربي من رأس أجدير لزليتن، ورياح نشطة تصل 50 كم/س.', source: 'وكالة الأنباء الليبية (وال)', rel: 95, verified: true },
+  { cat: 'ECONOMY', title: 'الذهب عيار 21 عند 1070 دينار في سوق طرابلس', body: 'الأونصة العالمية تسجل حوالي 26,496 دينار ليبي، وسط تداولات هادئة في الأسواق المحلية.', source: 'Prices.ly', rel: 80, verified: true },
+  { cat: 'NEWS', title: 'El Kul: أكثر من 90% من الليبيين يرونها مصدراً محايداً', body: 'بحث ميداني لـBBC Media Action يصنّف منصة El Kul كأكثر المصادر الليبية موثوقية.', source: 'El Kul (BBC Media Action)', rel: 90, verified: true },
+  { cat: 'ECONOMY', title: 'الدولار الموازي يستقر حول 10 دنانير', body: 'بينما يسجل السعر الرسمي 6.47 د.ل، يبقى الفارق كبيراً بين السوقين.', source: 'Prices.ly', rel: 80, verified: true },
+  { cat: 'NEWS', title: 'توقعات بتحسّن الطقس في المدن الساحلية', body: 'درجات الحرارة تتراوح بين 22 و25 درجة على الساحل، مع رياح معتدلة.', source: 'Yr.no (MET Norway)', rel: 95, verified: true },
+  { cat: 'GOLD', title: 'الذهب عيار 18 يسجل 915 دينار', body: 'الأسعار تتبع حركة الأونصة العالمية مع هامش ربح محلي محدود.', source: 'Prices.ly', rel: 80, verified: false },
+  { cat: 'NEWS', title: 'وكالة وال: متابعة مستمرة للأوضاع في سبها', body: 'تحديثات ميدانية حول الوضع الخدمي والأمني في الجنوب الليبي.', source: 'وكالة الأنباء الليبية (وال)', rel: 95, verified: true },
 ];
 
 function renderPrices() {
@@ -149,7 +179,7 @@ function renderNews() {
     return catOk && qOk;
   });
   document.getElementById('news').innerHTML = list.length ? list.map(n => `
-    <div class="news-item">
+    <div class="news-item" data-cat="${n.cat}">
       <h4>${n.title}</h4>
       <p>${n.body}</p>
       <span class="source">${n.source} • موثوقية ${n.rel}%</span>
@@ -164,10 +194,20 @@ function setCat(cat, el) {
   renderNews();
 }
 
-function toggleTheme() {
-  const html = document.documentElement;
-  html.dataset.theme = html.dataset.theme === 'light' ? 'dark' : 'light';
+const THEMES = ['dark', 'light', 'royal'];
+let themeIdx = 0;
+
+function cycleTheme() {
+  themeIdx = (themeIdx + 1) % THEMES.length;
+  const t = THEMES[themeIdx];
+  if (t === 'dark') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.dataset.theme = t;
+  localStorage.setItem('theme', t);
 }
+
+const saved = localStorage.getItem('theme') || 'dark';
+if (saved !== 'dark') document.documentElement.dataset.theme = saved;
+else themeIdx = 0;
 
 renderPrices(); renderWeather(); renderNews();
 </script>
